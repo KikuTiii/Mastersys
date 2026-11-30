@@ -2,6 +2,7 @@ package com.example.mastersys.service;
 
 import com.example.mastersys.domain.FaturaMatricula;
 import com.example.mastersys.domain.Matricula;
+import com.example.mastersys.domain.enums.StatusFatura;
 import com.example.mastersys.domain.enums.StatusMatricula;
 import com.example.mastersys.dto.FaturaGeracaoRequest;
 import com.example.mastersys.dto.FaturaMatriculaResponse;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Service
 public class FaturaService {
@@ -73,5 +75,21 @@ public class FaturaService {
         return faturaMatriculaRepository.findById(id)
                 .map(FaturaMatriculaResponse::fromEntity)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Fatura não encontrada."));
+    }
+
+    @Transactional
+    public FaturaMatriculaResponse registrarPagamento(Long id) {
+        FaturaMatricula fatura = faturaMatriculaRepository.buscarParaAlteracao(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Fatura não encontrada."));
+        if (fatura.getStatus() == StatusFatura.PAGA) {
+            return FaturaMatriculaResponse.fromEntity(fatura);
+        }
+        if (fatura.getStatus() == StatusFatura.CANCELADA) {
+            throw new RegraNegocioException("Uma fatura cancelada não pode ser paga.");
+        }
+
+        fatura.setStatus(StatusFatura.PAGA);
+        fatura.setDataPagamento(LocalDateTime.now());
+        return FaturaMatriculaResponse.fromEntity(fatura);
     }
 }

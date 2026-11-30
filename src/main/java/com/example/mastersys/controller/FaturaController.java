@@ -37,4 +37,9 @@ public class FaturaController {
     public FaturaMatriculaResponse buscarPorId(@PathVariable("id") Long id) {
         return faturaService.buscarPorId(id);
     }
+
+    @PutMapping("/{id}/pagamento")
+    public FaturaMatriculaResponse registrarPagamento(@PathVariable("id") Long id) {
+        return faturaService.registrarPagamento(id);
+    }
 }
