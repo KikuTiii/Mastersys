@@ -14,7 +14,7 @@ Mastersys é um projeto de estudo de backend em Java. A API simula a gestão de 
 - **Tratamento centralizado de erros.** O `@RestControllerAdvice` converte erros de validação, de negócio e de recurso inexistente em respostas HTTP.
 - **SQL e relatórios.** Consultas nativas com `JOIN`, agrupamentos, contagem e soma, além de projeções por interface para retornar os campos de cada relatório.
 - **Migrations e dados de exemplo.** O Flyway versiona o esquema. Os scripts usam `INSERT ... SELECT`, CTEs, `RETURNING` e datas relativas para montar vínculos e faturas de demonstração.
-- **Verificação da aplicação.** Há um teste de inicialização do contexto com `@SpringBootTest` e arquivos `.http` para executar requisições pelo IntelliJ.
+- **Verificação da aplicação.** Os testes com `@SpringBootTest` cobrem a inicialização, a emissão de fatura, o pagamento e a assiduidade. Os arquivos `.http` permitem executar requisições pelo IntelliJ.
 
 ## Tecnologias e dependências
 
@@ -101,6 +101,8 @@ A API fica em `http://localhost:8080`. Em um banco vazio, o Flyway executa a `V1
 | Planos | `POST /planos`, `GET /planos`, `GET /planos/{id}` |
 | Graduações | `POST /graduacoes`, `GET /graduacoes`, `GET /graduacoes/{id}` |
 | Matrículas | `POST /matriculas`, `GET /matriculas`, `GET /matriculas/{id}` |
+| Faturas | `POST /faturas`, `GET /faturas`, `GET /faturas/{id}`, `PUT /faturas/{id}/pagamento` |
+| Assiduidade | `POST /assiduidade/matriculas/{matriculaId}/entrada`, `PUT /assiduidade/{id}/saida`, `GET /assiduidade` |
 | Relatórios | `GET /relatorios/faturamento-mensal`, `GET /relatorios/alunos-por-cidade`, `GET /relatorios/faturas-em-aberto` |
 
 As listagens recebem `page`, `size` e `sort`. A primeira página é `0`. Alunos podem ser filtrados por `nome`, `email`, `celular`, `cidade` e `estado`. Planos aceitam `modalidadeId` e `ativo`. Graduações aceitam `modalidadeId` e matrículas aceitam `alunoId`.
@@ -108,6 +110,21 @@ As listagens recebem `page`, `size` e `sort`. A primeira página é `0`. Alunos 
 Para cadastrar uma matrícula, envie `alunoId`, `modalidadeId`, `planoId`, `graduacaoId` e `diaVencimento`. Busque os IDs no catálogo e escolha um plano e uma graduação da mesma modalidade.
 
 O faturamento mensal soma faturas pagas por **mês de vencimento**. A listagem de faturas em aberto seleciona o status `ABERTA`.
+
+### Cobrança e presença
+
+Envie a matrícula e o vencimento no corpo de `POST /faturas`:
+
+```json
+{
+  "matriculaId": 1,
+  "dataVencimento": "2027-01-10"
+}
+```
+
+Use o ID de uma matrícula ativa e uma data em que seus vínculos estejam vigentes. A API soma os preços desses planos, cria a fatura com status `ABERTA` e rejeita outra cobrança para a mesma matrícula e vencimento. Consulte as cobranças com `GET /faturas?matriculaId=1`. Para registrar o pagamento, envie um `PUT /faturas/{id}/pagamento` sem corpo. Use o ID retornado no cadastro da fatura.
+
+Para registrar presença, envie um `POST /assiduidade/matriculas/{matriculaId}/entrada` sem corpo. Use o ID retornado para registrar a saída com `PUT /assiduidade/{id}/saida`, também sem corpo. A API registra os horários e rejeita uma segunda entrada enquanto houver uma presença aberta. Consulte o histórico com `GET /assiduidade?matriculaId=1`.
 
 ## Como verificar
 
@@ -117,8 +134,8 @@ Com a API rodando, execute as requisições em [alunos.http](alunos.http) e [pla
 curl "http://localhost:8080/planos?page=0&size=5&sort=nome,asc"
 ```
 
-Para rodar o teste de inicialização, mantenha o PostgreSQL em execução e aponte a aplicação para um banco de desenvolvimento ou teste. Use `bash ./mvnw test` no Ubuntu ou `.\mvnw.cmd test` no PowerShell.
+Para rodar os testes, mantenha o PostgreSQL em execução e aponte a aplicação para um banco de desenvolvimento ou teste. Use `bash ./mvnw test` no Ubuntu ou `.\mvnw.cmd test` no PowerShell. Os testes de fluxo revertem os registros criados durante a execução.
 
 ## Escopo atual
 
-O projeto está em desenvolvimento para aprendizado. O domínio e o esquema já incluem faturas e assiduidade. A API disponibiliza relatórios financeiros, enquanto a geração de cobranças, o registro de pagamentos e a operação de entrada e saída ainda são etapas futuras.
+O projeto está em desenvolvimento para aprendizado. A API cobre cadastro de alunos, catálogo, matrículas, emissão manual de faturas, registro de pagamentos, assiduidade e relatórios. Frontend, autenticação e deploy ficam para uma próxima etapa.
